@@ -1,0 +1,7 @@
+# Module RAG — inclut les dépendances communes
+# Attention : sentence-transformers installe PyTorch (~2 Go).
+-r requirements.txt
+
+sentence-transformers>=3.0
+chromadb>=0.5
+python-dotenv>=1.0

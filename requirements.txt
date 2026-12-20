@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------
+# Dépendances COMMUNES — à installer par les 3 membres
+# (exploration, preprocessing, classification, notebooks, tests)
+# ---------------------------------------------------------------
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+matplotlib>=3.8
+seaborn>=0.13
+jupyter>=1.0
+joblib>=1.3         # sauvegarde / chargement du pipeline ML
+kagglehub>=0.3      # téléchargement du dataset Kaggle
+pytest>=8
+
+# Installe le package local `icsupport` (src/) en mode éditable,
+# pour pouvoir l'importer depuis les notebooks, les tests et l'API.
+-e .
+
+# Dépendances supplémentaires selon le rôle :
+#   requirements-api.txt  → backend FastAPI (Matteo, intégration)
+#   requirements-rag.txt  → embeddings + base vectorielle (Badji)
