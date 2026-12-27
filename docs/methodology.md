@@ -52,7 +52,7 @@ disponibilité à la réception du ticket.
 ### 1.8 Doublons entre train et test
 Des tickets identiques ou quasi identiques répartis entre train et test surestiment les scores
 (et faussent l'évaluation du RAG : le « ticket le plus similaire » serait le ticket lui-même).
-→ Dédoublonnage **avant** le split (*À trancher* : exact seulement, ou aussi quasi-doublons).
+→ Dédoublonnage **avant** le split, quasi-doublons inclus (décision au §3, limite au §5).
 
 ### 1.9 Évaluation du RAG
 « Évaluer la qualité des réponses générées » nécessite un protocole défini à l'avance, car
@@ -107,7 +107,41 @@ doit donc être codé une seule fois dans `src/icsupport/evaluation/` et partag�
 
 | Date | Décision | Justification |
 |---|---|---|
-| | Fichier de référence : *À trancher* | |
-| | Langues conservées : *À trancher* | |
-| | Politique de dédoublonnage : *À trancher* | |
+| 2026-12-26 | Fichier de référence : `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (`config.RAW_FILENAME`) | Correspond au cahier des charges : 28 587 tickets, 16 colonnes. Aucun `body` ni `queue` manquant ; `subject` manquant pour 13,43 % des tickets |
+| 2026-12-26 | Langue conservée : anglais seul (`language == "en"`), soit 16 338 tickets (57,2 %) | Évite un vocabulaire TF-IDF mélangé (§1.2) et simplifie le protocole. Contrepartie : 12 249 tickets allemands écartés, les conclusions ne valent que pour l'anglais |
+| 2026-12-26 | Dédoublonnage : quasi-doublons inclus, similarité cosinus TF-IDF ≥ 0,80 sur `subject` + `body` nettoyés, **avant** le split ; un seul ticket gardé par groupe. 4 857 tickets retirés (29,7 %), **11 481 conservés** | Le dédoublonnage exact ne suffit pas : 1 seul doublon après normalisation, alors que les reformulations sont nombreuses. À 0,80, les groupes restent petits (8 tickets au plus, contre 100 à 0,70) et 99,1 % des paires ont la même `queue` (notebook 02, §1.11) |
+| 2026-12-26 | Split figé 80/20 stratifié sur `queue`, `random_state=42` : **9 184 train / 2 297 test** | Contrat n°1 de `CONTRIBUTING.md`. Aucun texte commun, similarité maximale train/test de 0,7998 ; proportions par `queue` égales à 0,02 point près. Régénérable par `python -m icsupport.preprocessing.split` |
+| 2026-12-26 | Baselines `DummyClassifier` : `most_frequent` et `stratified` (scores au §4) | Situer les scores des modèles (§2, point 7). Sans réglage, leur évaluation sur le test n'influence aucun choix |
 | | Colonnes autorisées en entrée : `subject`, `body` | Seules informations disponibles à la réception (cahier des charges §3) |
+
+---
+
+## 4. Scores de référence (baseline)
+
+`DummyClassifier` entraîné sur les 9 184 tickets de train, évalué sur les 2 297 tickets de
+test, `random_state=42`. Reproductible par `python -m icsupport.baseline`.
+
+| Stratégie | F1 macro (métrique principale) | Accuracy (indicative) |
+|---|---|---|
+| `most_frequent` (toujours « Technical Support ») | 0,0449 | 0,2895 |
+| `stratified` (tirage selon les proportions du train) | 0,0940 | 0,1663 |
+
+- Tout modèle qui lit le texte doit dépasser nettement **0,0940 de F1 macro**.
+- `most_frequent` a la meilleure accuracy sans jamais reconnaître 9 classes sur 10 : c'est
+  pourquoi l'accuracy seule est trompeuse ici.
+- `stratified` dépend du tirage : sur 200 graines, son F1 macro vaut 0,100 ± 0,007
+  (moyenne ± écart-type).
+
+---
+
+## 5. Limites connues des données préparées
+
+- **Similarité résiduelle entre train et test.** Aucune paire train/test n'atteint 0,80, mais
+  **676 paires** se situent entre 0,70 et 0,80. Elles concernent 599 tickets de test (26,1 %),
+  et 94,4 % d'entre elles partagent la même `queue` : les scores des modèles peuvent donc être
+  un peu optimistes. Mesure faite avec le TF-IDF du dédoublonnage (appris sur les 16 338
+  tickets anglais) ; le compte varie légèrement avec un autre corpus d'apprentissage.
+- **Reformulations non détectées.** Le TF-IDF compare les mots, pas le sens : deux tickets
+  équivalents écrits avec des mots différents ne sont pas repérés.
+- **`queue` parfois contradictoire.** Si deux quasi-doublons ont une `queue` différente
+  (0,9 % des paires), c'est celle du premier ticket du fichier qui est gardée.

@@ -20,9 +20,20 @@ RANDOM_STATE = 42
 KAGGLE_DATASET = "tobiasbueck/multilingual-customer-support-tickets"
 
 # Le dépôt Kaggle contient PLUSIEURS fichiers CSV (versions successives).
-# À fixer collectivement après l'exploration, puis à ne plus changer :
+# Choix fait après l'exploration (notebook 02), à ne plus changer :
 # toutes les expériences doivent porter sur le même fichier.
-RAW_FILENAME: str | None = None
+RAW_FILENAME: str | None = "aa_dataset-tickets-multi-lang-5-2-50-version.csv"
+
+# --- Preprocessing et split ----------------------------------------------
+# Seuls les tickets déclarés dans cette langue (colonne `language`) sont gardés.
+LANGUAGE = "en"
+
+# Similarité cosinus TF-IDF à partir de laquelle deux tickets sont des
+# quasi-doublons (seuils comparés dans le notebook 02, §1.11).
+SIMILARITY_THRESHOLD = 0.80
+
+# Part des tickets réservée au jeu de test.
+TEST_SIZE = 0.2
 
 # --- Rôles des colonnes --------------------------------------------------
 TARGET = "queue"
